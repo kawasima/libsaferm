@@ -6,7 +6,7 @@ Think of it as a seatbelt for your filesystem — it won't stop you from driving
 
 ## How It Works
 
-```
+```text
 Application
     │  unlink("/etc/important.conf")
     ▼
@@ -20,19 +20,19 @@ The library is loaded before the application's own dependencies. Every call to `
 
 ### What gets hooked
 
-| System call | What it does | How we protect |
-|-------------|-------------|----------------|
-| `unlink` | Delete a file | Block if path matches a deny rule |
-| `unlinkat` | Delete relative to a directory fd | Resolve dirfd + path, then evaluate |
-| `remove` | C library wrapper for unlink/rmdir | Same as unlink |
-| `rename` | Move/overwrite a file | Protect the **destination** (the file being overwritten) |
+| System call | What it does                       | How we protect                                           |
+|-------------|------------------------------------|----------------------------------------------------------|
+| `unlink`    | Delete a file                      | Block if path matches a deny rule                        |
+| `unlinkat`  | Delete relative to a directory fd  | Resolve dirfd + path, then evaluate                      |
+| `remove`    | C library wrapper for unlink/rmdir | Same as unlink                                           |
+| `rename`    | Move/overwrite a file              | Protect the **destination** (the file being overwritten) |
 
 ### Platform mechanisms
 
-| Platform | Injection method | Hook mechanism |
-|----------|-----------------|----------------|
-| Linux | `LD_PRELOAD` | `#[no_mangle]` symbol override + `dlsym(RTLD_NEXT)` |
-| macOS | `DYLD_INSERT_LIBRARIES` | `__DATA,__interpose` section (dyld interposing) |
+| Platform | Injection method        | Hook mechanism                                        |
+|----------|-------------------------|-------------------------------------------------------|
+| Linux    | `LD_PRELOAD`            | `#[no_mangle]` symbol override + `dlsym(RTLD_NEXT)`   |
+| macOS    | `DYLD_INSERT_LIBRARIES` | `__DATA,__interpose` section (dyld interposing)       |
 
 On Linux, the library exports symbols with the same names as libc functions, shadowing them. The real functions are retrieved at runtime via `dlsym(RTLD_NEXT, ...)`.
 
@@ -81,12 +81,12 @@ Rules are sorted by priority (highest first) at load time. On each intercepted c
 
 Patterns follow standard glob syntax:
 
-| Pattern | Matches |
-|---------|---------|
-| `/etc/**` | Everything under `/etc/` recursively |
-| `/tmp/*.log` | `.log` files directly in `/tmp/` |
-| `/var/lib/mysql/**` | All MySQL data files |
-| `/home/deploy/.env` | Exact file path |
+| Pattern             | Matches                              |
+|---------------------|--------------------------------------|
+| `/etc/**`           | Everything under `/etc/` recursively |
+| `/tmp/*.log`        | `.log` files directly in `/tmp/`     |
+| `/var/lib/mysql/**` | All MySQL data files                 |
+| `/home/deploy/.env` | Exact file path                      |
 
 ## Building
 
@@ -171,7 +171,7 @@ still safe
 
 The application receives `EACCES` (permission denied), exactly as if the file were protected by filesystem permissions. A log line is written to stderr:
 
-```
+```text
 [SAFERM] DENIED pid=12345 path="/etc/nginx/nginx.conf" rule="/etc/**"(pri=100)
 ```
 
@@ -187,7 +187,7 @@ The script automatically detects the OS, builds the library and demo programs, t
 
 Expected output with the guard enabled:
 
-```
+```text
 === Attempting to delete files ===
   BLOCKED: /tmp/guarded/secret.txt -> permission denied
   BLOCKED: /tmp/guarded/data.csv   -> permission denied
@@ -210,12 +210,12 @@ Expected output with the guard enabled:
 
 The library must never break the host process. If the configuration file is missing, malformed, or a path cannot be resolved, the operation is **allowed**. This is a safety net, not a security jail.
 
-| Failure | Behavior |
-|---------|----------|
-| Config file not found | Log error to stderr, allow all operations |
-| Config file parse error | Log error to stderr, allow all operations |
-| Path resolution fails | Allow the operation |
-| `dlsym` fails (Linux) | Abort — this indicates a broken libc |
+| Failure                  | Behavior                                  |
+|--------------------------|-------------------------------------------|
+| Config file not found    | Log error to stderr, allow all operations |
+| Config file parse error  | Log error to stderr, allow all operations |
+| Path resolution fails    | Allow the operation                       |
+| `dlsym` fails (Linux)    | Abort -- this indicates a broken libc     |
 
 ### No symlink resolution
 
@@ -223,12 +223,12 @@ Paths are normalized lexically (resolving `.` and `..`) but symlinks are **not**
 
 ### Minimal dependencies
 
-| Crate | Purpose |
-|-------|---------|
-| `libc` | FFI types, `dlsym`, errno |
+| Crate        | Purpose                                                 |
+|--------------|---------------------------------------------------------|
+| `libc`       | FFI types, `dlsym`, errno                               |
 | `glob-match` | Fast glob matching (~180ns/match, zero transitive deps) |
-| `basic-toml` | Lightweight TOML parser |
-| `serde` | Deserialization for config |
+| `basic-toml` | Lightweight TOML parser                                 |
+| `serde`      | Deserialization for config                              |
 
 ## Limitations
 
