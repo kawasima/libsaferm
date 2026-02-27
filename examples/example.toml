@@ -1,0 +1,47 @@
+# libsaferm configuration example
+#
+# Usage:
+#   LD_PRELOAD=/usr/local/lib/libsaferm.so some_command   # Linux
+#   DYLD_INSERT_LIBRARIES=/usr/local/lib/libsaferm.dylib some_command  # macOS
+#
+# Config path: SAFERM_CONF env var, or /etc/saferm.toml by default
+#
+# default_action: "allow" or "deny"
+#   - "allow": operations are permitted unless a deny rule matches
+#   - "deny": operations are blocked unless an allow rule matches
+default_action = "allow"
+
+# Rules are evaluated in priority order (highest first, default 0).
+# The first matching rule determines the action.
+# "priority" is optional — omit it for simple flat rules.
+
+# Protect database files (priority omitted = 0)
+[[rules]]
+action = "deny"
+path = "/var/lib/mysql/**"
+
+# Protect application data
+[[rules]]
+action = "deny"
+path = "/var/lib/postgresql/**"
+
+# When you need layered rules, use priority to control precedence.
+# Higher priority wins.
+
+# Deny deletion of everything under /etc/
+[[rules]]
+action = "deny"
+path = "/etc/**"
+priority = 100
+
+# But allow /etc/resolv.conf to be updated (200 > 100, so this wins)
+[[rules]]
+action = "allow"
+path = "/etc/resolv.conf"
+priority = 200
+
+# Protect systemd unit files with even higher priority
+[[rules]]
+action = "deny"
+path = "/etc/systemd/**"
+priority = 300

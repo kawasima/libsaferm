@@ -1,0 +1,15 @@
+# Demo configuration for libsaferm
+# Protects files under /tmp/guarded/ from deletion
+
+default_action = "allow"
+
+[[rules]]
+action = "deny"
+path = "/tmp/guarded/**"
+priority = 100
+
+# But allow temp.log to be deleted
+[[rules]]
+action = "allow"
+path = "/tmp/guarded/temp.log"
+priority = 200
